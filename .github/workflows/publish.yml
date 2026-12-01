@@ -21,7 +21,9 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
-      - run: npm ci
+      # Not `npm ci`: npm 10 reports this lockfile as out of sync (two versions of `ignore` in
+      # the n8n-node CLI's tree) even right after regenerating it.
+      - run: npm install --no-audit --no-fund
       - run: npm run lint
       - run: npm run build
       - run: npm publish --provenance --access public
