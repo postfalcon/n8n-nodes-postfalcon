@@ -1,0 +1,14 @@
+{
+  "node": "n8n-nodes-postfalcon.postfalconTrigger",
+  "nodeVersion": "1.0",
+  "codexVersion": "1.0",
+  "categories": ["Marketing & Content", "Communication"],
+  "resources": {
+    "primaryDocumentation": [
+      { "url": "https://github.com/postfalcon/n8n-nodes-postfalcon#readme" }
+    ],
+    "credentialDocumentation": [
+      { "url": "https://postfalcon.co/api-docs" }
+    ]
+  }
+}
