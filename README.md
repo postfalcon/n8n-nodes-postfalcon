@@ -10,8 +10,13 @@ Postfalcon setup posts to ten networks with no per-post API fees.
 
 ## Install
 
-In n8n: **Settings → Community Nodes → Install**, enter `n8n-nodes-postfalcon`.
-([n8n's guide](https://docs.n8n.io/integrations/community-nodes/installation/))
+This is a **verified** n8n node: on n8n Cloud, and in self-hosted n8n with verified community
+nodes enabled, search for **Postfalcon** in the nodes panel on the canvas and add it. No install
+step.
+
+If your self-hosted n8n doesn't show it, an admin can enable verified community nodes, or install
+it by hand: **Settings → Community Nodes → Install**, enter `n8n-nodes-postfalcon`
+([n8n's guide](https://docs.n8n.io/integrations/community-nodes/installation/)).
 
 ## Credentials
 
