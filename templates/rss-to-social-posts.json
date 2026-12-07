@@ -3,124 +3,317 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Turn new blog posts into social media posts\n\nWhenever your blog (or any RSS feed) publishes something new, AI writes a short post about it and Postfalcon schedules it to your social accounts for the next morning.\n\nPostfalcon posts to Bluesky, Mastodon, Threads, LinkedIn, Facebook Pages, Instagram, Pinterest, Telegram, TikTok and YouTube. It's open source: use postfalcon.co or host it yourself.\n\n### How it works\n1. **New blog post** checks your RSS feed every hour for new items.\n2. **Settings** holds the post time, tone and length.\n3. **Write the post** asks the AI for a short post about the article.\n4. **Schedule on social media** schedules it in Postfalcon for the next day at your chosen hour, with the article link added.\n\n### Requirements\n- The Postfalcon node (package `n8n-nodes-postfalcon`, a verified community node: search \"Postfalcon\" on the canvas). Install docs: https://github.com/postfalcon/n8n-nodes-postfalcon\n- A Postfalcon account with at least one connected social account.\n- An OpenAI API key, or any other chat model.\n\n### Set up (about 5 minutes)\n1. Put your feed URL in **New blog post**.\n2. Add an OpenAI credential to **OpenAI Chat Model**.\n3. In Postfalcon, open Settings → API access and generate an API token. Add a Postfalcon credential in n8n with that token and your Postfalcon URL (https://postfalcon.co, or your own server).\n4. In **Schedule on social media**, pick the accounts to post to.\n5. Check the timezone under Workflow settings → Timezone.\n6. Activate the workflow.\n\n### Customise\n- Change the hour, tone or length in **Settings**.\n- Set When to *Save as Draft* in **Schedule on social media** to review every post in Postfalcon before it goes out.",
-        "height": 1060,
-        "width": 520
+        "content": "## Turn new blog posts into social media posts\n\nWhenever your blog (or any RSS feed) publishes something new, AI writes two posts about it: a short one for Bluesky, Mastodon and Threads, and a longer one for LinkedIn and Facebook. Postfalcon schedules both for the next morning, with the article link, and the article's image on the short post.\n\nPostfalcon is an open-source social media scheduler: use postfalcon.co or host it yourself.\n\n### How it works\n1. **New blog post** checks your RSS feed every hour for new items.\n2. **Settings** holds the post time, tone and lengths.\n3. **Find article image** takes the feed's image (enclosure or first <img>), if there is one, and makes the URL safe to download.\n4. **Write the posts** asks the AI for both versions, returned as structured JSON.\n5. **Schedule short post** and **Schedule long post** schedule them in Postfalcon for the next day at your chosen hour.\n\n### Requirements\n- The Postfalcon node (package `n8n-nodes-postfalcon`, a verified community node: search \"Postfalcon\" on the canvas). Docs: https://github.com/postfalcon/n8n-nodes-postfalcon\n- A Postfalcon account with connected social accounts.\n- An OpenAI API key, or any other chat model.\n\n### Set up (about 5 minutes)\n1. Put your feed URL in **New blog post**.\n2. Add an OpenAI credential to **OpenAI Chat Model**.\n3. In Postfalcon, open Settings → API access and generate an API token. Add a Postfalcon credential in n8n with that token and your Postfalcon URL (https://postfalcon.co, or your own server).\n4. Pick your accounts in both Postfalcon nodes. Only use one kind? Delete the other node.\n5. Check the timezone under Workflow settings → Timezone.\n6. Activate the workflow.\n\n### Customise\n- Change the hour, tone or lengths in **Settings**.\n- Set When to *Save as Draft* in the Postfalcon nodes to review every post in Postfalcon before it goes out.",
+        "height": 1200,
+        "width": 560
       },
-      "id": "a1f0c0de-0001-4b1e-9c11-000000000001",
+      "id": "09e3628c-204c-498b-b002-ca35b057799e",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-620, -280]
+      "position": [
+        -680,
+        -360
+      ]
     },
     {
       "parameters": {
-        "content": "### Settings\n**postAtHour**: hour of the next day to publish (0-23, workflow timezone).\n**tone**: how the post should sound.\n**maxCharacters**: length before the link. Keep it under 220 for Bluesky, which allows 300 in total.",
-        "height": 220,
-        "width": 320,
-        "color": 7
-      },
-      "id": "a1f0c0de-0002-4b1e-9c11-000000000002",
-      "name": "Sticky Note1",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [140, -280]
-    },
-    {
-      "parameters": {
-        "content": "### Accounts\nPick your accounts here. Choosing several cross-posts: one post per account.\nNo image is attached, so use text platforms (Bluesky, Mastodon, Threads, LinkedIn, Facebook, Telegram). Instagram, Pinterest, TikTok and YouTube need media.",
-        "height": 240,
+        "content": "### Settings\n**postAtHour**: hour of the next day to publish (0-23, workflow timezone).\n**tone**: how the posts should sound.\n**shortMaxCharacters**: short post length before the link. Keep it under 220 for Bluesky (300 in total).\n**longMaxWords**: length of the LinkedIn / Facebook version.",
+        "height": 260,
         "width": 340,
         "color": 7
       },
-      "id": "a1f0c0de-0003-4b1e-9c11-000000000003",
-      "name": "Sticky Note2",
+      "id": "e835f53c-dff0-4714-b03e-22f020a70475",
+      "name": "Sticky Note1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [740, -280]
+      "position": [
+        140,
+        -360
+      ]
     },
     {
       "parameters": {
-        "pollTimes": { "item": [{ "mode": "everyHour" }] },
+        "content": "### Two versions in one call\nThe Structured Output Parser makes the model return `short` and `long` as JSON, so each Postfalcon node gets the text written for its platforms.",
+        "height": 200,
+        "width": 320,
+        "color": 7
+      },
+      "id": "82e8dd4b-0880-49e1-a57c-3d283a5be588",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        720,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Accounts\n**Schedule short post**: Bluesky, Mastodon, Threads, Telegram. Gets the article image when the feed has one.\n**Schedule long post**: LinkedIn, Facebook Pages. Text and link only.\nPicking several accounts in one node cross-posts: one post per account.",
+        "height": 240,
+        "width": 360,
+        "color": 7
+      },
+      "id": "7c4d559f-0f66-44b6-a9be-6f46bda9e9c6",
+      "name": "Sticky Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1140,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
         "feedUrl": "https://example.com/feed.xml"
       },
-      "id": "a1f0c0de-0004-4b1e-9c11-000000000004",
+      "id": "17796616-cc4a-4977-a0c4-dfe221543812",
       "name": "New blog post",
       "type": "n8n-nodes-base.rssFeedReadTrigger",
       "typeVersion": 1,
-      "position": [0, 0]
+      "position": [
+        0,
+        0
+      ]
     },
     {
       "parameters": {
         "assignments": {
           "assignments": [
-            { "id": "b2a0c0de-0001-4b1e-9c11-000000000001", "name": "postAtHour", "value": 9, "type": "number" },
-            { "id": "b2a0c0de-0002-4b1e-9c11-000000000002", "name": "tone", "value": "plain and friendly", "type": "string" },
-            { "id": "b2a0c0de-0003-4b1e-9c11-000000000003", "name": "maxCharacters", "value": 220, "type": "number" }
+            {
+              "id": "c6701e93-f2d7-4554-acb8-e1bdd37df0cb",
+              "name": "postAtHour",
+              "value": 9,
+              "type": "number"
+            },
+            {
+              "id": "823bbc2b-94a1-4f34-838a-995dec45a1c3",
+              "name": "tone",
+              "value": "plain and friendly",
+              "type": "string"
+            },
+            {
+              "id": "22039ef1-dbce-45b7-9135-fbb24f2f7745",
+              "name": "shortMaxCharacters",
+              "value": 220,
+              "type": "number"
+            },
+            {
+              "id": "11c6d58b-0e61-4f1b-9495-11f5e97c6669",
+              "name": "longMaxWords",
+              "value": 120,
+              "type": "number"
+            }
           ]
         },
         "includeOtherFields": true,
         "options": {}
       },
-      "id": "a1f0c0de-0008-4b1e-9c11-000000000008",
+      "id": "c8e3699e-7894-4f52-acf4-dfa091f9a2ad",
       "name": "Settings",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [220, 0]
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f591a379-8f41-40da-8dc7-c859c4c693a1",
+              "name": "imageUrl",
+              "type": "string",
+              "value": "={{ ($json.enclosure?.url || (($json.content || '').match(/<img[^>]+src=\"([^\"]+)\"/) || [])[1] || '').replace(/&amp;/g, '&').replace(/,/g, '%2C') }}"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "e2aeb3fd-e4a0-48c0-92ef-6e2f3bcb21ed",
+      "name": "Find article image",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        0
+      ]
     },
     {
       "parameters": {
         "promptType": "define",
-        "text": "=Write one social media post announcing this new article.\n\nTitle: {{ $json.title }}\nSummary: {{ $json.contentSnippet || $json.content || '' }}\n\nRules:\n- Under {{ $json.maxCharacters }} characters.\n- Tone: {{ $json.tone }}. Say what the reader gets from the article.\n- No hashtags, no emojis, no link (the link is added separately).\n- Reply with the post text only."
+        "hasOutputParser": true,
+        "text": "=Write two social media posts announcing this new article.\n\nTitle: {{ $json.title }}\nSummary: {{ $json.contentSnippet || $json.content || '' }}\n\nshort: for Bluesky, Mastodon and Threads. Under {{ $json.shortMaxCharacters }} characters. One or two sentences saying what the reader gets from the article.\nlong: for LinkedIn and Facebook. Up to {{ $json.longMaxWords }} words. Open with a hook, give two or three takeaways from the article, end with an invitation to read it.\n\nBoth: tone {{ $json.tone }}. No hashtags, no emojis, no link (the link is added separately)."
       },
-      "id": "a1f0c0de-0005-4b1e-9c11-000000000005",
-      "name": "Write the post",
+      "id": "c2afe63d-db16-42aa-a804-2ed5dcd46b41",
+      "name": "Write the posts",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.5,
-      "position": [440, 0]
+      "position": [
+        680,
+        0
+      ]
     },
     {
       "parameters": {
-        "model": { "__rl": true, "mode": "list", "value": "gpt-4o-mini" },
-        "options": { "temperature": 0.7 }
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.7
+        }
       },
-      "id": "a1f0c0de-0006-4b1e-9c11-000000000006",
+      "id": "889d3164-c522-4e77-b9b5-2bcb557a84bc",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
-      "position": [440, 220]
+      "position": [
+        640,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"short\": \"One or two sentences for Bluesky, Mastodon and Threads.\",\n  \"long\": \"A longer post for LinkedIn and Facebook.\"\n}"
+      },
+      "id": "840714b6-021c-4b3e-a3cc-23103a2aa6b4",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        820,
+        240
+      ]
     },
     {
       "parameters": {
         "resource": "post",
         "operation": "create",
         "accountIds": [],
-        "content": "={{ $json.text.trim() }}\n\n{{ $('Settings').item.json.link }}",
+        "content": "={{ $json.output.short.trim() }}\n\n{{ $('Find article image').item.json.link }}",
+        "when": "schedule",
+        "scheduledFor": "={{ $now.plus({ days: 1 }).set({ hour: $('Settings').item.json.postAtHour, minute: 0, second: 0, millisecond: 0 }).toISO() }}",
+        "additionalFields": {
+          "mediaUrls": "={{ $('Find article image').item.json.imageUrl }}"
+        }
+      },
+      "id": "8d18eebb-5c95-4ee4-9b51-b0448a1ca0c7",
+      "name": "Schedule short post",
+      "type": "n8n-nodes-postfalcon.postfalcon",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "accountIds": [],
+        "content": "={{ $json.output.long.trim() }}\n\n{{ $('Find article image').item.json.link }}",
         "when": "schedule",
         "scheduledFor": "={{ $now.plus({ days: 1 }).set({ hour: $('Settings').item.json.postAtHour, minute: 0, second: 0, millisecond: 0 }).toISO() }}",
         "additionalFields": {}
       },
-      "id": "a1f0c0de-0007-4b1e-9c11-000000000007",
-      "name": "Schedule on social media",
+      "id": "d67f325a-320f-4331-b694-3fef0a260de3",
+      "name": "Schedule long post",
       "type": "n8n-nodes-postfalcon.postfalcon",
       "typeVersion": 1,
-      "position": [820, 0]
+      "position": [
+        1120,
+        120
+      ]
     }
   ],
   "connections": {
     "New blog post": {
-      "main": [[{ "node": "Settings", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Settings": {
-      "main": [[{ "node": "Write the post", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Find article image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find article image": {
+      "main": [
+        [
+          {
+            "node": "Write the posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "OpenAI Chat Model": {
-      "ai_languageModel": [[{ "node": "Write the post", "type": "ai_languageModel", "index": 0 }]]
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write the posts",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Write the post": {
-      "main": [[{ "node": "Schedule on social media", "type": "main", "index": 0 }]]
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Write the posts",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the posts": {
+      "main": [
+        [
+          {
+            "node": "Schedule short post",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Schedule long post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "settings": { "executionOrder": "v1" },
+  "settings": {
+    "executionOrder": "v1"
+  },
   "pinData": {}
 }
