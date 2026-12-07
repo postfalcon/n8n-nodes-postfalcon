@@ -1,0 +1,126 @@
+{
+  "name": "Turn new blog posts into scheduled social media posts with AI and Postfalcon",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Turn new blog posts into social media posts\n\nWhenever your blog (or any RSS feed) publishes something new, AI writes a short post about it and Postfalcon schedules it to your social accounts for the next morning.\n\nPostfalcon posts to Bluesky, Mastodon, Threads, LinkedIn, Facebook Pages, Instagram, Pinterest, Telegram, TikTok and YouTube. It's open source: use postfalcon.co or host it yourself.\n\n### How it works\n1. **New blog post** checks your RSS feed every hour for new items.\n2. **Settings** holds the post time, tone and length.\n3. **Write the post** asks the AI for a short post about the article.\n4. **Schedule on social media** schedules it in Postfalcon for the next day at your chosen hour, with the article link added.\n\n### Requirements\n- The Postfalcon node (package `n8n-nodes-postfalcon`, a verified community node: search \"Postfalcon\" on the canvas). Install docs: https://github.com/postfalcon/n8n-nodes-postfalcon\n- A Postfalcon account with at least one connected social account.\n- An OpenAI API key, or any other chat model.\n\n### Set up (about 5 minutes)\n1. Put your feed URL in **New blog post**.\n2. Add an OpenAI credential to **OpenAI Chat Model**.\n3. In Postfalcon, open Settings → API access and generate an API token. Add a Postfalcon credential in n8n with that token and your Postfalcon URL (https://postfalcon.co, or your own server).\n4. In **Schedule on social media**, pick the accounts to post to.\n5. Check the timezone under Workflow settings → Timezone.\n6. Activate the workflow.\n\n### Customise\n- Change the hour, tone or length in **Settings**.\n- Set When to *Save as Draft* in **Schedule on social media** to review every post in Postfalcon before it goes out.",
+        "height": 1060,
+        "width": 520
+      },
+      "id": "a1f0c0de-0001-4b1e-9c11-000000000001",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-620, -280]
+    },
+    {
+      "parameters": {
+        "content": "### Settings\n**postAtHour**: hour of the next day to publish (0-23, workflow timezone).\n**tone**: how the post should sound.\n**maxCharacters**: length before the link. Keep it under 220 for Bluesky, which allows 300 in total.",
+        "height": 220,
+        "width": 320,
+        "color": 7
+      },
+      "id": "a1f0c0de-0002-4b1e-9c11-000000000002",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [140, -280]
+    },
+    {
+      "parameters": {
+        "content": "### Accounts\nPick your accounts here. Choosing several cross-posts: one post per account.\nNo image is attached, so use text platforms (Bluesky, Mastodon, Threads, LinkedIn, Facebook, Telegram). Instagram, Pinterest, TikTok and YouTube need media.",
+        "height": 240,
+        "width": 340,
+        "color": 7
+      },
+      "id": "a1f0c0de-0003-4b1e-9c11-000000000003",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, -280]
+    },
+    {
+      "parameters": {
+        "pollTimes": { "item": [{ "mode": "everyHour" }] },
+        "feedUrl": "https://example.com/feed.xml"
+      },
+      "id": "a1f0c0de-0004-4b1e-9c11-000000000004",
+      "name": "New blog post",
+      "type": "n8n-nodes-base.rssFeedReadTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "b2a0c0de-0001-4b1e-9c11-000000000001", "name": "postAtHour", "value": 9, "type": "number" },
+            { "id": "b2a0c0de-0002-4b1e-9c11-000000000002", "name": "tone", "value": "plain and friendly", "type": "string" },
+            { "id": "b2a0c0de-0003-4b1e-9c11-000000000003", "name": "maxCharacters", "value": 220, "type": "number" }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "a1f0c0de-0008-4b1e-9c11-000000000008",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Write one social media post announcing this new article.\n\nTitle: {{ $json.title }}\nSummary: {{ $json.contentSnippet || $json.content || '' }}\n\nRules:\n- Under {{ $json.maxCharacters }} characters.\n- Tone: {{ $json.tone }}. Say what the reader gets from the article.\n- No hashtags, no emojis, no link (the link is added separately).\n- Reply with the post text only."
+      },
+      "id": "a1f0c0de-0005-4b1e-9c11-000000000005",
+      "name": "Write the post",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "model": { "__rl": true, "mode": "list", "value": "gpt-4o-mini" },
+        "options": { "temperature": 0.7 }
+      },
+      "id": "a1f0c0de-0006-4b1e-9c11-000000000006",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [440, 220]
+    },
+    {
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "accountIds": [],
+        "content": "={{ $json.text.trim() }}\n\n{{ $('Settings').item.json.link }}",
+        "when": "schedule",
+        "scheduledFor": "={{ $now.plus({ days: 1 }).set({ hour: $('Settings').item.json.postAtHour, minute: 0, second: 0, millisecond: 0 }).toISO() }}",
+        "additionalFields": {}
+      },
+      "id": "a1f0c0de-0007-4b1e-9c11-000000000007",
+      "name": "Schedule on social media",
+      "type": "n8n-nodes-postfalcon.postfalcon",
+      "typeVersion": 1,
+      "position": [820, 0]
+    }
+  ],
+  "connections": {
+    "New blog post": {
+      "main": [[{ "node": "Settings", "type": "main", "index": 0 }]]
+    },
+    "Settings": {
+      "main": [[{ "node": "Write the post", "type": "main", "index": 0 }]]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [[{ "node": "Write the post", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "Write the post": {
+      "main": [[{ "node": "Schedule on social media", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}
