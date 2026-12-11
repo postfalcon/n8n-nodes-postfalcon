@@ -1,0 +1,474 @@
+{
+  "name": "Schedule social media posts from a Google Sheets content calendar with Postfalcon",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Google Sheets content calendar → Postfalcon\n\nPlan your social posts in a Google Sheet. Mark a row **ready** and this workflow schedules it in Postfalcon for the date and time in that row, on the accounts you name, then writes the result back to the sheet.\n\nPostfalcon is an open-source social media scheduler (Bluesky, Mastodon, Threads, LinkedIn, Facebook, Telegram and more). Use postfalcon.co or host it yourself.\n\n### How it works\n1. **Every 15 minutes** the workflow checks the sheet.\n2. **Get ready rows** reads rows whose Status is `ready`.\n3. **Get accounts** lists your connected Postfalcon accounts, so the sheet can use names like `bluesky` instead of IDs.\n4. **Build posts** checks each row (text, accounts, date) and builds the request.\n5. **Schedule in Postfalcon** sends it to the Postfalcon API. One row can go to several accounts at once.\n6. **Write result** sets Status to `scheduled` or `error`, with the post IDs or the reason, so nothing is sent twice.\n\n### Set up the sheet\nRow 1 must have these headers: **Date | Time | Accounts | Text | Status | Post IDs | Result**\n- **Date**: `2026-12-15`. Leave it empty to post on the next run.\n- **Time**: `09:30` or `9:30 pm`. Empty uses default_time in Settings.\n- **Accounts**: platform names (`bluesky, linkedin`), account names, or `all`.\n- **Status**: type `ready` when the row is finished.\n\n### Set up n8n (about 5 minutes)\n1. In Postfalcon open Settings → API access and generate a token.\n2. Add a **Header Auth** credential: Name `Authorization`, Value `Bearer pf_your_token`. Pick it in **Get accounts** and **Schedule in Postfalcon**.\n3. Add a Google Sheets credential and pick your sheet in **Get ready rows** and **Write result**.\n4. In **Settings**, change postfalcon_url if you host Postfalcon yourself, and set timezone (e.g. `Australia/Sydney`) or leave it empty to use the workflow's.\n5. Activate the workflow.\n\n### Good to know\n- Text only. Instagram, Pinterest, TikTok and YouTube need media, so rows naming them get an error instead of a broken post.\n- To post again, edit the row and set Status back to `ready`.",
+        "height": 1220,
+        "width": 600
+      },
+      "id": "5f1c2a7e-0000-4000-8000-000000000001",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -760,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Settings\n**postfalcon_url**: https://postfalcon.co, or your own server.\n**default_time**: used when a row has a Date but no Time.\n**timezone**: IANA name like `America/New_York`. Empty = the workflow timezone (Workflow settings → Timezone).",
+        "height": 300,
+        "width": 300,
+        "color": 7
+      },
+      "id": "5f1c2a7e-0000-4000-8000-000000000002",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Errors go back to the sheet\nA bad row (unknown account, time already passed, missing text) or a refusal from Postfalcon is written to **Result**, with Status `error`. Fix the row and set Status back to `ready`.",
+        "height": 260,
+        "width": 360,
+        "color": 7
+      },
+      "id": "5f1c2a7e-0000-4000-8000-000000000003",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1080,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "id": "5f1c2a7e-0000-4000-8000-000000000004",
+      "name": "Every 15 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -80,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5f1c2a7e-0000-4000-8000-000000000005",
+              "name": "postfalcon_url",
+              "value": "https://postfalcon.co",
+              "type": "string"
+            },
+            {
+              "id": "5f1c2a7e-0000-4000-8000-000000000006",
+              "name": "default_time",
+              "value": "09:00",
+              "type": "string"
+            },
+            {
+              "id": "5f1c2a7e-0000-4000-8000-000000000007",
+              "name": "timezone",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5f1c2a7e-0000-4000-8000-000000000008",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        140,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Status",
+              "lookupValue": "ready"
+            }
+          ]
+        },
+        "options": {
+          "outputFormatting": {
+            "values": {
+              "general": "UNFORMATTED_VALUE",
+              "date": "SERIAL_NUMBER"
+            }
+          }
+        }
+      },
+      "id": "5f1c2a7e-0000-4000-8000-000000000009",
+      "name": "Get ready rows",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        360,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Settings').first().json.postfalcon_url }}/api/v1/social-accounts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "5f1c2a7e-0000-4000-8000-000000000010",
+      "name": "Get accounts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        580,
+        0
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turns every \"ready\" row into a Postfalcon API request, or an error to write back to the sheet.\nconst settings = $('Settings').first().json;\nconst accounts = $('Get accounts').all().map((i) => i.json);\nconst zone = settings.timezone ? { zone: settings.timezone } : {};\n// These platforms can't take a text-only post.\nconst NEEDS_MEDIA = ['instagram', 'pinterest', 'tiktok', 'youtube'];\n\nfunction pickAccounts(cell) {\n  const wanted = String(cell || '')\n    .split(/[,\\n]/)\n    .map((s) => s.trim().toLowerCase().replace(/^@/, ''))\n    .filter(Boolean);\n  if (!wanted.length) throw new Error('Accounts is empty. Use platform names (bluesky, linkedin), account names, or \"all\".');\n  const picked = new Map();\n  for (const w of wanted) {\n    const hits = w === 'all'\n      ? accounts\n      : accounts.filter((a) => a.platform === w || String(a.id) === w\n          || String(a.display_name || '').toLowerCase().replace(/^@/, '') === w);\n    if (!hits.length) {\n      const list = accounts.map((a) => a.display_name + ' (' + a.platform + ')').join(', ');\n      throw new Error('No connected account matches \"' + w + '\". Connected: ' + (list || 'none'));\n    }\n    for (const a of hits) picked.set(a.id, a);\n  }\n  return [...picked.values()];\n}\n\n// Date and Time cells arrive as Google Sheets serial numbers when they're real date/time cells\n// (Get ready rows asks for that, so the sheet's locale doesn't matter), or as text when typed as text.\nconst DATE_FORMATS = ['yyyy-MM-dd', 'yyyy/MM/dd', 'd MMM yyyy', 'd MMMM yyyy', 'MMM d, yyyy', 'MMMM d, yyyy'];\nconst TIME_FORMATS = ['H:mm', 'HH:mm', 'H:mm:ss', 'h:mm a', 'h:mma', 'h a', 'ha'];\n\nfunction readDay(cell) {\n  if (typeof cell === 'number') {\n    return DateTime.fromObject({ year: 1899, month: 12, day: 30 }, zone).plus({ days: Math.floor(cell) });\n  }\n  const s = String(cell).trim();\n  for (const f of DATE_FORMATS) {\n    const d = DateTime.fromFormat(s, f, zone);\n    if (d.isValid) return d;\n  }\n  throw new Error('Could not read Date \"' + s + '\". Use a date cell or text like 2026-12-15.');\n}\n\nfunction readTime(cell) {\n  if (typeof cell === 'number') {\n    const minutes = Math.round((cell % 1) * 1440);\n    return { hour: Math.floor(minutes / 60) % 24, minute: minutes % 60 };\n  }\n  const s = (String(cell == null ? '' : cell).trim() || settings.default_time).toUpperCase();\n  for (const f of TIME_FORMATS) {\n    const t = DateTime.fromFormat(s, f);\n    if (t.isValid) return { hour: t.hour, minute: t.minute };\n  }\n  throw new Error('Could not read Time \"' + s + '\". Use 09:30 or 9:30 pm.');\n}\n\nfunction when(dateCell, timeCell) {\n  if (dateCell == null || String(dateCell).trim() === '') return null; // no date: post on this run\n  const dt = readDay(dateCell).set({ ...readTime(timeCell), second: 0, millisecond: 0 });\n  if (dt <= DateTime.now().plus({ minutes: 1 })) {\n    throw new Error('That time has already passed (' + dt.toFormat('d MMM yyyy HH:mm') + '). Change Date or Time and set Status back to ready.');\n  }\n  return dt.toUTC().toISO();\n}\n\nconst out = [];\n$('Get ready rows').all().forEach((item) => {\n  const row = item.json;\n  try {\n    const text = String(row.Text || '').trim();\n    if (!text) throw new Error('Text is empty.');\n    const picked = pickAccounts(row.Accounts);\n    const media = [...new Set(picked.filter((a) => NEEDS_MEDIA.includes(a.platform)).map((a) => a.platform))];\n    if (media.length) throw new Error(media.join(', ') + (media.length === 1 ? ' needs' : ' need') + ' an image or video, and this calendar posts text only. Take them out of Accounts.');\n    const at = when(row.Date, row.Time);\n    const body = { social_account_ids: picked.map((a) => a.id), content: text };\n    if (at) body.scheduled_for = at;\n    else body.publish_now = true;\n    out.push({ json: { row_number: row.row_number, body } });\n  } catch (e) {\n    out.push({\n      json: { row_number: row.row_number, error: e.message, Status: 'error', 'Post IDs': '', Result: e.message },\n    });\n  }\n});\nreturn out;"
+      },
+      "id": "5f1c2a7e-0000-4000-8000-000000000011",
+      "name": "Build posts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5f1c2a7e-0000-4000-8000-000000000012",
+              "leftValue": "={{ $json.error }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "5f1c2a7e-0000-4000-8000-000000000013",
+      "name": "Row OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1020,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.postfalcon_url }}/api/v1/posts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "5f1c2a7e-0000-4000-8000-000000000014",
+      "name": "Schedule in Postfalcon",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1240,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turns Postfalcon's answer into the Status / Post IDs / Result cells.\nconst res = $json;\nconst sent = $('Build posts').item.json;\nlet body = res.body;\nif (typeof body === 'string') {\n  try { body = JSON.parse(body); } catch { body = { message: body.slice(0, 200) }; }\n}\nbody = body || {};\n\nif (res.statusCode >= 200 && res.statusCode < 300) {\n  const posts = body.posts || [body];\n  const at = sent.body.scheduled_for\n    ? 'Scheduled for ' + DateTime.fromISO(sent.body.scheduled_for).toFormat('d MMM yyyy HH:mm')\n    : 'Publishing now';\n  return {\n    json: {\n      row_number: sent.row_number,\n      Status: sent.body.scheduled_for ? 'scheduled' : 'publishing',\n      'Post IDs': posts.map((p) => p.id).join(', '),\n      Result: at + ' on ' + posts.length + ' account' + (posts.length === 1 ? '' : 's'),\n    },\n  };\n}\n\nlet message;\nif (res.statusCode === 401) message = 'Postfalcon refused the API token. Check the Header Auth credential (Authorization: Bearer pf_...).';\nelse if (body.error === 'validation_failed') {\n  const fields = Object.entries((body.details && body.details.fieldErrors) || {}).map(([k, v]) => k + ': ' + v.join(', '));\n  message = fields.concat((body.details && body.details.formErrors) || []).join('; ');\n} else message = body.message || body.error || 'HTTP ' + res.statusCode;\n\nreturn { json: { row_number: sent.row_number, Status: 'error', 'Post IDs': '', Result: message } };"
+      },
+      "id": "5f1c2a7e-0000-4000-8000-000000000015",
+      "name": "Read result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1460,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $json.row_number }}",
+            "Status": "={{ $json.Status }}",
+            "Post IDs": "={{ $json['Post IDs'] }}",
+            "Result": "={{ $json.Result }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Time",
+              "displayName": "Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Accounts",
+              "displayName": "Accounts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Text",
+              "displayName": "Text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Post IDs",
+              "displayName": "Post IDs",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Result",
+              "displayName": "Result",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "5f1c2a7e-0000-4000-8000-000000000016",
+      "name": "Write result",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1680,
+        40
+      ]
+    }
+  ],
+  "connections": {
+    "Every 15 minutes": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get ready rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get ready rows": {
+      "main": [
+        [
+          {
+            "node": "Get accounts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get accounts": {
+      "main": [
+        [
+          {
+            "node": "Build posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build posts": {
+      "main": [
+        [
+          {
+            "node": "Row OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Row OK?": {
+      "main": [
+        [
+          {
+            "node": "Schedule in Postfalcon",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule in Postfalcon": {
+      "main": [
+        [
+          {
+            "node": "Read result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read result": {
+      "main": [
+        [
+          {
+            "node": "Write result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
